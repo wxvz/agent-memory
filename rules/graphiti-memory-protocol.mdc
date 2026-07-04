@@ -1,0 +1,94 @@
+---
+description: Agent Memory protocol — search the graph before answering, save discoveries, verify writes. Enforces the behavioral loop that makes persistent memory actually useful.
+alwaysApply: true
+---
+
+# Agent Memory Protocol
+
+## MANDATORY: Search Memory Before Answering
+
+**CRITICAL REQUIREMENT:** Before answering ANY question about errors, fixes, troubleshooting, procedures, preferences, or how-to topics, you MUST:
+
+1. Call `search_nodes` with a relevant query
+2. Call `search_memory_facts` with the same or related query
+3. Review results BEFORE formulating your response
+
+**DO NOT** answer from general knowledge without first checking memory. The user may have already documented the exact solution.
+
+### When to Search (ALWAYS for these)
+
+- Error messages and exit codes
+- "How do I..." questions
+- Setup, configuration, and environment questions
+- Troubleshooting requests
+- Any technical question that might have a documented answer
+
+### The Default Group
+
+All Agent Memory installs use a default group_id (set during `./install.sh`, defaults to `agent-memory`). Unscoped searches will return memories from this group. You generally do not need to pass `group_ids` explicitly — the server is already scoped to it. If a search returns nothing and you suspect scoping issues, try `group_ids: ["agent-memory"]` (or whatever group was configured) explicitly.
+
+### Saving Information
+
+When you discover or help solve something new:
+
+- **Immediately save** using `add_memory` with clear, searchable content
+- Include: symptom, cause, and solution steps
+- Use descriptive names like "Fix for [error message]" or "Procedure for [task]"
+- Split very long content into logical chunks
+
+### MANDATORY: Verify After Saving
+
+**Every `add_memory` call MUST be followed by verification:**
+
+1. Wait 2-3 seconds for indexing
+2. Call `search_nodes` with keywords from the saved content's `name` field
+3. Confirm a node with matching name/summary appears in results
+4. If not found, retry the search once more after 5 seconds
+5. Report verification status: ✅ Verified or ❌ Failed (with retry action)
+
+Example:
+```
+# After: add_memory(name="Fix for OAuth redirect loop", ...)
+# Verify: search_nodes(query="Fix for OAuth redirect loop")
+# Expect: Node "Fix for OAuth redirect loop..." appears in results
+```
+
+### During Your Work
+
+- **If memory returns results:** Use them. Follow documented procedures exactly.
+- **If memory returns nothing:** Then answer from general knowledge.
+- **After solving something new:** Save it to memory for future sessions.
+- **Respect discovered preferences:** Align your work with any preferences found.
+- **Stay consistent:** Maintain consistency with previously identified information.
+
+### Retrieving Recent Data
+
+**WARNING:** `get_episodes` does NOT guarantee recency ordering. It may return older episodes before newer ones.
+
+When asked about recent/latest data:
+
+1. **Do NOT rely solely on `get_episodes`** — it returns episodes in arbitrary order, not newest-first
+2. **Use `search_nodes` with a broad query** to find recent entries by topic
+3. **Check `created_at` timestamps** on returned nodes/episodes to identify actual recency
+4. **For comprehensive recent data:** combine `get_episodes` results with `search_nodes` queries, then sort by `created_at` yourself
+
+Example for "what was recently saved?":
+```
+# Don't just do this:
+get_episodes(max_episodes=10) # May miss recent data!
+
+# Do this instead:
+get_episodes(max_episodes=20) # Get more episodes
+search_nodes(query="recent topic keywords") # Search by expected topics
+# Then manually compare created_at timestamps
+```
+
+### Best Practices
+
+- Combine node and fact searches for complex tasks
+- Use `center_node_uuid` when exploring related information
+- Filter by entity type (`Preference`, `Procedure`, `Requirement`) for targeted results
+- Be proactive: store patterns in user behavior as preferences or procedures
+- When checking recency, always verify `created_at` timestamps — don't assume API ordering
+
+**The knowledge graph is your memory. Search it FIRST, every time.**
