@@ -14,8 +14,13 @@ echo "Health: $status"
 echo ""
 echo "── Graphiti install ──"
 if [[ -d "$PROJECT_ROOT/graphiti/mcp_server" ]]; then
-  cd "$PROJECT_ROOT/graphiti"
-  echo "Cloned at: $(git rev-parse --short HEAD) ($(git describe --tags --always 2>/dev/null || echo 'no tag'))"
+  if [[ ! -d "$PROJECT_ROOT/graphiti/.git" ]]; then
+    echo "WARNING: graphiti/ looks incomplete (mcp_server present but not a git clone)."
+    echo "         Try: rm -rf graphiti && $PROJECT_ROOT/install.sh"
+  else
+    cd "$PROJECT_ROOT/graphiti"
+    echo "Cloned at: $(git rev-parse --short HEAD) ($(git describe --tags --always 2>/dev/null || echo 'no tag'))"
+  fi
 else
   echo "Not installed. Run $PROJECT_ROOT/install.sh."
 fi

@@ -6,7 +6,7 @@ Agent Memory packages [Graphiti](https://github.com/getzep/graphiti) (a temporal
 
 - **Local-first.** Neo4j + Graphiti run in Docker on your machine. Your memory stays private.
 - **Thin wrapper.** Graphiti itself is a pinned dependency — you get upstream updates without forking.
-- **Multi-provider.** Works with OpenAI, Anthropic, Gemini, Groq, or a local Ollama model.
+- **Multi-provider.** Works with OpenAI, Anthropic, Gemini, or Groq (local Ollama is not supported by this Graphiti MCP pin yet).
 - **One-command install.** `./install.sh` wires everything into your MCP client automatically.
 
 ---
@@ -29,7 +29,7 @@ The behavioral protocol is the real value. Graphiti is the storage engine; this 
 ### Prerequisites
 
 - [Docker](https://docs.docker.com/get-docker/) (or Docker Desktop / OrbStack)
-- An LLM provider API key (OpenAI / Anthropic / Gemini / Groq) **or** a local [Ollama](https://ollama.com/) install
+- An LLM provider API key (OpenAI / Anthropic / Gemini / Groq)
 - macOS or Linux. Windows users: use WSL2.
 
 ### Install
@@ -41,8 +41,8 @@ cd agent-memory
 ```
 
 The installer will ask:
-1. Your LLM provider (OpenAI / Anthropic / Gemini / Groq / Ollama)
-2. The matching API key (input hidden — or none for Ollama)
+1. Your LLM provider (OpenAI / Anthropic / Gemini / Groq)
+2. The matching API key (input hidden)
 3. Which MCP client(s) you use (Cursor, Claude Desktop, Claude Code)
 
 …then it does everything else. Restart the client afterward and the memory tools will be available.
@@ -71,7 +71,7 @@ All config lives in `.env` at the project root. See [`.env.example`](.env.exampl
 
 | Variable | Purpose | Default |
 |---|---|---|
-| `LLM_PROVIDER` | `openai` / `anthropic` / `gemini` / `groq` / `ollama` | `openai` |
+| `LLM_PROVIDER` | `openai` / `anthropic` / `gemini` / `groq` | `openai` |
 | `OPENAI_API_KEY` etc. | Provider keys (set the one matching `LLM_PROVIDER`) | — |
 | `NEO4J_PASSWORD` | Password for the local Neo4j | `development` |
 | `GRAPHITI_GROUP_ID` | The default group agents search/write under | `agent-memory` |
@@ -79,7 +79,9 @@ All config lives in `.env` at the project root. See [`.env.example`](.env.exampl
 
 ### Changing the LLM provider
 
-Set `LLM_PROVIDER=ollama` and (optionally) `OLLAMA_MODEL` / `OLLAMA_EMBED_MODEL` to run fully local with no API keys. Graphiti's full provider matrix is documented in `mcp_server/README.md` upstream.
+Supported by this project's pinned Graphiti MCP server today: `openai`, `anthropic`, `gemini`, `groq` (set the matching `*_API_KEY` in `.env`).
+
+**Ollama:** Documented historically, but the pinned Graphiti MCP CLI (`--llm-provider`) does **not** include `ollama`. Choosing it causes the MCP server to default to OpenAI and fail with a missing API key — `scripts/run-mcp.sh` and `install.sh` now reject it early. Track upstream Graphiti MCP for native Ollama, or use a cloud provider key until then.
 
 ---
 

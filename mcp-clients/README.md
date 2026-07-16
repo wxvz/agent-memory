@@ -44,8 +44,8 @@ Config path:
 {
   "mcpServers": {
     "agent-memory": {
-      "command": "bash",
-      "args": ["-c", "/absolute/path/to/agent-memory/scripts/run-mcp.sh"]
+      "command": "/absolute/path/to/agent-memory/scripts/run-mcp.sh",
+      "args": []
     }
   }
 }

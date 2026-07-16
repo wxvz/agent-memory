@@ -4,7 +4,8 @@ services:
     container_name: agent-memory-neo4j
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:${NEO4J_HTTP_PORT:-7474} || exit 1"]
+      # Probe container-internal HTTP (always 7474); host NEO4J_HTTP_PORT is only for port publish.
+      test: ["CMD-SHELL", "wget -qO- http://localhost:7474 || exit 1"]
       interval: 5s
       timeout: 10s
       retries: 10
@@ -15,6 +16,7 @@ services:
     volumes:
       - neo4j_data:/data
     environment:
+      # Password must not contain '/' — Neo4j Docker treats '/' as user/password delimiter in NEO4J_AUTH.
       - NEO4J_AUTH=${NEO4J_USER:-neo4j}/${NEO4J_PASSWORD:-development}
 
 volumes:

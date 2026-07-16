@@ -14,12 +14,17 @@ PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 GRAPHITI_DIR="$PROJECT_ROOT/graphiti"
 MCP_SERVER_DIR="$GRAPHITI_DIR/mcp_server"
 
-# ── Load .env if present ──────────────────────────────────────────
+# ── Load .env (required — do not fall back to silent defaults) ────
 if [[ -f "$PROJECT_ROOT/.env" ]]; then
   set -a
   # shellcheck disable=SC1091
   source "$PROJECT_ROOT/.env"
   set +a
+else
+  echo "ERROR: .env not found at $PROJECT_ROOT/.env" >&2
+  echo "       Refusing to launch with default Neo4j credentials (may disagree with Compose)." >&2
+  echo "       Run $PROJECT_ROOT/install.sh or: cp $PROJECT_ROOT/.env.example $PROJECT_ROOT/.env" >&2
+  exit 1
 fi
 
 # ── Required checks ───────────────────────────────────────────────
@@ -42,7 +47,15 @@ case "$LLM_PROVIDER" in
   anthropic) [[ -n "${ANTHROPIC_API_KEY:-}" ]] || { echo "ERROR: ANTHROPIC_API_KEY not set in .env" >&2; exit 1; } ;;
   gemini)    [[ -n "${GEMINI_API_KEY:-}" ]]    || { echo "ERROR: GEMINI_API_KEY not set in .env" >&2; exit 1; } ;;
   groq)      [[ -n "${GROQ_API_KEY:-}" ]]      || { echo "ERROR: GROQ_API_KEY not set in .env" >&2; exit 1; } ;;
-  ollama)    : ;;  # no key needed
+  ollama)
+    # Graphiti MCP at GRAPHITI_VERSION (see .env) exposes --llm-provider
+    # openai|azure_openai|anthropic|gemini|groq only — not ollama. Without this
+    # guard the server silently defaults to OpenAI and fails with a missing key.
+    echo "ERROR: LLM_PROVIDER=ollama is not supported by this Graphiti MCP pin." >&2
+    echo "       Set LLM_PROVIDER to openai, anthropic, gemini, or groq (and the matching API key)." >&2
+    echo "       See README 'Changing the LLM provider' for details." >&2
+    exit 1
+    ;;
   *) echo "ERROR: unknown LLM_PROVIDER='$LLM_PROVIDER'" >&2; exit 1 ;;
 esac
 
